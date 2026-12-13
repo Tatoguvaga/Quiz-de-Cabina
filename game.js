@@ -1,18 +1,22 @@
 'use strict';
 const modes=[
- ['Aprendiz','10 preguntas · Sin reloj · Pistas',10,0,0,'M2 9l10-5 10 5-10 5zM6 12v5q6 5 12 0v-5M22 9v8'],
- ['Primer oficial','10 preguntas · 30 s por ronda',10,30,3,'M3 9l9-5 9 5M3 15l9-5 9 5'],
- ['Comandante','15 preguntas · 15 s por ronda',15,15,3,'M3 8l9-5 9 5M3 14l9-5 9 5M3 20l9-5 9 5'],
- ['Contrarreloj','90 s para lograr 10 aciertos',200,90,0,'M9 2h6M12 2v3M12 9v5l4 2M18 7l2-2M12 5a8.5 8.5 0 1 0 .1 0'],
- ['Supervivencia','3 vidas · Objetivo de 15 aciertos',200,0,3,'M12 21 3 12C-3 3 9 1 12 8 15 1 27 3 21 12Z'],
+ ['Aprendiz','Identifica instrumentos y lee sus escalas · 10 retos con pistas',10,0,0,'M2 9l10-5 10 5-10 5zM6 12v5q6 5 12 0v-5M22 9v8'],
+ ['Primer oficial','Interpreta rumbos, viento y tiempos · 10 retos',10,30,3,'M3 9l9-5 9 5M3 15l9-5 9 5'],
+ ['Comandante','Combina lecturas y calcula rutas por tramos · 15 retos',15,15,3,'M3 8l9-5 9 5M3 14l9-5 9 5M3 20l9-5 9 5'],
+ ['Contrarreloj','90 s para lograr 10 aciertos',300,90,0,'M9 2h6M12 2v3M12 9v5l4 2M18 7l2-2M12 5a8.5 8.5 0 1 0 .1 0'],
+ ['Supervivencia','3 vidas · Objetivo de 15 aciertos',300,0,3,'M12 21 3 12C-3 3 9 1 12 8 15 1 27 3 21 12Z'],
  ['Examen','50 preguntas · Aprobado con el 80 %',50,0,0,'M5 4h14v18H5zM9 2h6v4H9zM8 13l3 3 5-6']
 ];
 const all=bank();
 let selected=0,st,ac,sound=false,sceneStarted=false;
-const recordKey=i=>'sla-cabina-v1-'+i;
+const optionalClock=i=>i===1||i===2;
+const recordKey=i=>'sla-cabina-v2-'+i+(optionalClock(i)&&!$('timed').checked?'-libre':'');
 function best(i){try{return Number(localStorage.getItem(recordKey(i)))||0}catch{return 0}}
 function choose(i){
  selected=i;
+ $('timing').hidden=!optionalClock(i);
+ $('seconds').textContent='Reloj de '+modes[i][3]+' s por pregunta';
+ $('range').textContent=i<3?'100 preguntas de nivel '+modes[i][0]:'300 preguntas de los tres niveles';
  $('modes').innerHTML=modes.map(([title,desc,,,,icon],j)=>`<button aria-pressed="${j===i}"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="${icon}"/></svg></i><strong>${title}</strong><span>${desc}</span><small>Récord · ${best(j)} pts</small></button>`).join('');
  Array.from($('modes').children).forEach((b,j)=>b.onclick=()=>{choose(j);$('modes').children[j].focus({preventScroll:true});$('start').scrollIntoView({block:'nearest'})});
  $('start').textContent='▶  Jugar · '+modes[i][0]
@@ -23,17 +27,62 @@ function tone(notes){
 }
 $('sound').onclick=()=>{sound=!sound;$('sound').setAttribute('aria-pressed',String(sound));$('sound').textContent=sound?'♫ Sí':'♫ Audio';tone([440,660])};
 function shuffle(items){const a=items.slice();for(let j=a.length-1;j>0;j--){const i=Math.floor(Math.random()*(j+1));[a[i],a[j]]=[a[j],a[i]]}return a}
-function deal(){
- // Mezclar las familias para variar los instrumentos incluso en partidas cortas.
- const groups=new Map();
- for(const q of shuffle(all)){const tag=q.touch?'touch':q.topic==='Cultura aeronáutica'?'facts':q.question.split(/\d/)[0];if(!groups.has(tag))groups.set(tag,[]);groups.get(tag).push(q)}
- const deck=[];while(deck.length<all.length)for(const pile of shuffle([...groups.values()]))if(pile.length)deck.push(pile.pop());
+const historyKey=i=>'sla-cabina-preguntas-v2-'+i;
+const histories=new Map();
+function historyFor(i){
+ if(!histories.has(i)){
+  let ids=[];
+  try{const a=JSON.parse(localStorage.getItem(historyKey(i)));if(Array.isArray(a))ids=a.filter(n=>Number.isInteger(n)&&all[n])}catch{}
+  histories.set(i,ids);
+ }
+ return histories.get(i)
+}
+function remember(i,id){
+ const ids=historyFor(i);
+ const level=all[id].level;
+ if(ids.filter(key=>all[key].level===level).length===200){
+  let remove=100;
+  for(let j=0;j<ids.length&&remove;){
+   if(all[ids[j]].level===level){ids.splice(j,1);remove--}else j++;
+  }
+ }
+ ids.push(id);
+ try{localStorage.setItem(historyKey(i),JSON.stringify(ids))}catch{}
+}
+function deal(mode=selected){
+ // Usar primero las tarjetas pendientes y alternar tipos de ejercicio.
+ const history=historyFor(mode);
+ const piles=[0,1,2].map(level=>{
+  const pool=all.filter(q=>q.level===level);
+  const recent=history.filter(id=>all[id].level===level);
+  const count=recent.length%pool.length;
+  const seen=new Set(count?recent.slice(-count):[]);
+  const last=new Set(recent.slice(-30));
+  const pending=pool.filter(q=>!seen.has(q.id));
+  const previous=pool.filter(q=>seen.has(q.id));
+  const result=[];
+  // Al renovar el banco, dejar para el final las tarjetas más recientes.
+  for(const batch of [pending.filter(q=>!last.has(q.id)),pending.filter(q=>last.has(q.id)),previous.filter(q=>!last.has(q.id)),previous.filter(q=>last.has(q.id))]){
+   let bag=shuffle(batch);
+   while(bag.length){
+    const used=new Set(result.slice(-3).map(q=>q.family));
+    let idx=bag.findIndex(q=>!used.has(q.family));
+    if(idx<0)idx=bag.findIndex(q=>q.family!==result.at(-1)?.family);
+    result.push(bag.splice(Math.max(idx,0),1)[0]);
+   }
+  }
+  return result
+ });
+ if(mode<3)return piles[mode];
+ const deck=[];
+ for(let j=0;j<100;j++)for(const level of shuffle([0,1,2]))deck.push(piles[level][j]);
  return deck
 }
 function page(id){for(const k of ['menu','game','result'])$(k).hidden=k!==id;window.scrollTo(0,0)}
 function start(){
  const [name,,limit,seconds,lives]=modes[selected];
- st={deck:deal().slice(0,limit),seconds,lives,n:0,correct:0,score:0,streak:0,longest:0,left:seconds*1000,log:[],phase:'new'};
+ const duration=optionalClock(selected)&&!$("timed").checked?0:seconds;
+ st={deck:deal().slice(0,limit),seconds:duration,lives,n:0,correct:0,score:0,streak:0,longest:0,left:duration*1000,log:[],phase:'new'};
  $('mode').textContent=name;page('game');tone([330,494,660]);round();if(!sceneStarted){sceneStarted=true;scenery()}
 }
 function stats(){
@@ -48,7 +97,7 @@ function round(){
  if(selected!==3)st.left=st.seconds*1000;
  st.last=performance.now();
  const q=st.q;
- $('topic').textContent=q.topic;$('question').textContent=q.question;
+ $('topic').textContent=(selected>=3?modes[q.level][0]+' · ':'')+q.topic;$('question').textContent=q.question;
  $('answers').replaceChildren();$('feedback').hidden=$('clue').hidden=true;$('hint').hidden=selected!==0;
  renderPanel(q);refresh();stats();
  if(!q.touch)shuffle(q.options).forEach((option,i)=>{
@@ -72,7 +121,7 @@ function answer(pick){
  if(!st||st.phase!=='ask')return;
  if(pick!==null){tick();if(st.phase!=='ask')return}
  st.phase='feedback';const q=st.q,correct=q.options[0],ok=pick===correct;
- st.log.push({q,pick,ok});
+ remember(selected,q.id);st.log.push({q,pick,ok});
  let earned=0;
  if(ok){st.correct++;st.streak++;st.longest=Math.max(st.longest,st.streak);earned=(st.hinted?50:100)+Math.min(5,st.streak-1)*20;st.score+=earned;tone([540,820])}
  else{st.streak=0;if(st.lives)st.lives--;tone([260,170])}
@@ -127,4 +176,5 @@ document.addEventListener('keydown',e=>{
  if(e.key==='Escape'&&st.phase!=='done')$('pause').click()
 });
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&st?.phase==='ask'&&!$('modal').open)$('pause').click()});
+$('timed').onchange=()=>choose(selected);
 choose(0);

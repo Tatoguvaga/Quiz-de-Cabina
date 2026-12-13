@@ -63,3 +63,7 @@ details{text-align:left;margin-top:26px}summary{cursor:pointer;color:var(--gold)
 #modes{grid-template-columns:1fr;gap:9px}#modes button{padding:10px}#modes small{margin:0}
 .layout{grid-template-columns:1fr;gap:9px}#cockpit{width:min(100%,430px);margin:auto}#panel{padding:2% 5% 4%;gap:3%;border-width:5px}#sky{aspect-ratio:8}.strip{padding:5px 12px;font-size:.62rem}.stats{gap:4px;font-size:.77rem}.stats b{font-size:.73rem;letter-spacing:0}#clock{font-size:.88rem}.track{margin:6px 0 8px}.quiz{padding:13px}.quiz h2{margin:5px 0 10px}#answers{gap:6px}#answers button{padding:8px}.quiz b{font-size:.72rem}#hint,#feedback{margin-top:9px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.confetti{display:none}}
+
+#range{font-weight:bold;font-size:.95rem;color:var(--mint);margin:10px 0}
+#timing{display:flex;align-items:center;gap:8px;cursor:pointer;margin:8px 0 14px;width:fit-content}
+#timing input{accent-color:var(--gold);width:19px;height:19px;margin:0}
