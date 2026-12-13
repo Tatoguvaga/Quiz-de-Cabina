@@ -20,7 +20,7 @@ En los modos con vidas, la partida termina al perder la última o agotar el mazo
 ## Contenido
 
 - 160 variantes de lectura y cálculo, 18 retos de identificación y 22 preguntas teóricas. El mazo evita repetir la misma tarjeta en una partida.
-- Instrumentos 2D dibujados con Canvas y paisaje exterior decorativo 3D con Three.js 0.180.0 (MIT), cargado desde jsDelivr. Si la descarga o WebGL 2 no están disponibles se usa el paisaje 2D.
+- Instrumentos 2D dibujados con Canvas y paisaje exterior decorativo 3D con Three.js 0.180.0 (MIT), cargado desde jsDelivr. Si la descarga o WebGL 2 no están disponibles se proyecta una pista en perspectiva con Canvas. El botón del parabrisas permite cambiar a la vista plana.
 - Audio opcional por Web Audio. Imagen de portada y emblema del proyecto SkyLuxe Airway.
 - Sin cuentas ni base de datos. No requiere instalar paquetes.
 

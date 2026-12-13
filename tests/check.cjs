@@ -1,11 +1,11 @@
 const vm=require('node:vm'),fs=require('node:fs'),assert=require('node:assert/strict');
 const nodes={},saved={},ctx=new Proxy({},{get:(t,k)=>t[k]||(()=>ctx)});
 function element(){
- return {children:[],dataset:{},style:{},classList:{add(){},toggle(){}},getContext:()=>ctx,
+ return {clientWidth:660,clientHeight:140,children:[],dataset:{},style:{},classList:{add(){},toggle(){}},getContext:()=>ctx,
  append(x){this.children.push(x);this.firstChild=this.children[0]},replaceChildren(){this.children=[]},scrollIntoView(){},focus(){},click(){this.onclick()},setAttribute(){},parentNode:{append(){}}};
 }
 const document={getElementById:id=>nodes[id]??=element(),createElement:element,addEventListener(){},querySelectorAll:()=>[]};
-const sandbox={document,window:{scrollTo(){}},performance:{now:()=>1},setInterval(){},localStorage:{getItem:k=>saved[k],setItem:(k,v)=>saved[k]=v},assert,console};
+const sandbox={ResizeObserver:class{observe(){}},document,window:{scrollTo(){}},performance:{now:()=>1},setInterval(){},localStorage:{getItem:k=>saved[k],setItem:(k,v)=>saved[k]=v},assert,console};
 const source=['questions','panel','game'].map(s=>fs.readFileSync(__dirname+'/../'+s+'.js','utf8')).join('\n');
 vm.runInNewContext(source+`
 assert.equal(all.length,200);

@@ -15,13 +15,13 @@ function draw(canvas,i,v){
  for(const x of [-97,97])for(const y of [-97,97]){c.save();c.translate(x,y);disk(6,rim);line(-3,2,3,-2,2,dark);c.restore()}
  disk(114,'#03060b');disk(110,rim);disk(105,dark);
  if(i===1){
-  c.save();c.beginPath();c.arc(0,0,102,0,Math.PI*2);c.clip();
+  c.save();c.beginPath();c.arc(0,0,80,0,Math.PI*2);c.clip();
   rotate(-v.bank,()=>{c.translate(0,v.pitch*3);c.fillStyle='#187cba';c.fillRect(-170,-180,340,180);c.fillStyle='#98522f';c.fillRect(-170,0,340,180);line(-130,0,130,0,3);
-  for(let n=-4;n<=4;n++)if(n){let w=n%2?16:32;line(-w,15*n,w,15*n);if(!(n%2))label(Math.abs(n*5),44,15*n,11)}});
-  c.restore();for(let j=-9;j<=9;j++){tick(j*5,j%2===0);if(j&&j%2===0)mark(j*5,Math.abs(j*5),77,11)}
+  for(let n=-4;n<=4;n++)if(n&&Math.abs(v.pitch*3+15*n)<56){let w=n%2?16:32;line(-w,15*n,w,15*n);if(!(n%2))label(Math.abs(n*5),44,15*n,11)}});
+  c.restore();for(let j=-9;j<=9;j++){tick(j*5,j%2===0);if(j&&j%2===0)mark(j*5,Math.abs(j*5),81,11)}
   rotate(v.bank,()=>{c.fillStyle='white';c.beginPath();c.moveTo(0,-104);c.lineTo(6,-89);c.lineTo(-6,-89);c.fill()});
   for(const s of [-1,1]){line(s*75,0,s*26,0,6,amber);line(s*26,0,s*26,11,6,amber)}
-  disk(5,amber);label('ATT',0,82,15);
+  disk(5,amber);label('ATT',0,92,14);
  }else if(i===4){
   for(let j=0;j<36;j++){let a=j*10-v.hdg;tick(a,j%3===0);if(j%3===0)mark(a,({0:'N',9:'E',18:'S',27:'W'})[j]||j*10,74,16)}
   label('▼',0,-96,22,amber);line(0,-41,0,32,5,amber);line(-35,-8,35,-8,5,amber);line(-13,26,13,26,4,amber);label('HDG',0,47,14);
@@ -46,7 +46,7 @@ function renderPanel(q){
 // Paisaje 3D opcional. Los instrumentos y las preguntas funcionan sin la descarga.
 let refresh=()=>{};
 async function scenery(){
- if(!window.WebGL2RenderingContext)return;
+ if(!window.WebGL2RenderingContext)return perspective();
  try{
  const T=await import('https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js');
  const el=$('sky'),scene=new T.Scene(),camera=new T.PerspectiveCamera(42,5,.1,300);
@@ -70,5 +70,38 @@ async function scenery(){
  $('mountains').hidden=true;
  el.onpointermove=e=>refresh((e.clientX-el.getBoundingClientRect().left)/el.clientWidth-.5);
  el.onpointerleave=()=>refresh();new ResizeObserver(()=>refresh()).observe(el);refresh();
- }catch{ $('view').hidden=true;$('mountains').hidden=false }
+ }catch{ perspective() }
+}
+// Proyección de una pista tridimensional en Canvas sin aceleración gráfica.
+function perspective(){
+ const sky=$('sky'),button=$('view'),plane=document.createElement('canvas'),ctx=plane.getContext('2d');
+ sky.append(plane);button.hidden=false;button.textContent='3D';
+ refresh=(eye=0)=>{
+  if(!sky.clientWidth||plane.hidden)return;
+  const w=plane.width=sky.clientWidth*2,h=plane.height=sky.clientHeight*2;
+  const project=(x,y,z)=>[w/2+(x-eye*9)*h*1.35/z,h*.59+(8-y)*h*1.35/z];
+  const poly=(points,color)=>{
+   ctx.fillStyle=color;ctx.beginPath();
+   points.forEach(([x,y,z],i)=>{const [u,v]=project(x,y,z);if(i)ctx.lineTo(u,v);else ctx.moveTo(u,v)});
+   ctx.closePath();ctx.fill()
+  };
+  function strip(x,width,a,b,color){
+   poly([[x-width,0,a],[x+width,0,a],[x+width,0,b],[x-width,0,b]],color)
+  }
+  strip(0,950,19,350,'#263847');
+  for(let n=13;n>0;n--){
+   const z=18+n*9;
+   strip(0,7,z,z+9,n%2?'#4b5560':'#48515a');
+   strip(0,.15,z,z+5,'#fffae7');
+   for(const side of [-1,1]){
+    strip(side*6.6,.1,z,z+9,'#d7eaff');
+    const [u,v]=project(side*7.5,.4,z);
+    ctx.fillStyle='#ffdb83';ctx.beginPath();ctx.arc(u,v,Math.max(1,h*.26/z),0,Math.PI*2);ctx.fill()
+   }
+  }
+  for(const side of [-1,1])for(let n=1;n<6;n++)strip(side*n,.28,32,36,'#eff7ff')
+ };
+ button.onclick=()=>{plane.hidden=!plane.hidden;button.textContent=plane.hidden?'2D':'3D';refresh()};
+ sky.onpointermove=e=>refresh((e.clientX-sky.getBoundingClientRect().left)/sky.clientWidth-.5);
+ sky.onpointerleave=()=>refresh();new ResizeObserver(()=>refresh()).observe(sky);refresh()
 }
